@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Kanban</title>
+<meta name="claude:search" content="A personal task Kanban board with a projects page. Add, rename, delete and rearrange columns, drag task cards between them, and keep priorities, due dates, checklists and notes. A clean white to-do board.">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#f8f9fb;--card:#fff;--line:#e5e7eb;--text:#0f172a;--mute:#64748b;--accent:#3f9168;box-sizing:border-box;padding-top:env(safe-area-inset-top,0);padding-bottom:env(safe-area-inset-bottom,0)}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 Inter,system-ui,sans-serif}
+header{background:var(--card);border-bottom:1px solid var(--line);padding:18px 24px;display:flex;gap:40px}header b{font-size:20px}header a{color:inherit;text-decoration:none;align-self:center;font-weight:500}
+main{padding:24px}h1{font-size:24px;font-weight:600;margin:0 0 16px}h3{font-size:15px;margin:22px 0 8px}
+button,input,select,textarea{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:9px 13px}
+button{cursor:pointer;font-weight:500}.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.bar{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-bottom:18px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:20px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:18px;box-shadow:0 1px 3px #0001;cursor:pointer;margin-bottom:12px}.grid .card{margin:0}
+.name{font-size:16px;font-weight:600}.mute{color:var(--mute)}.tag{display:inline-block;border:1px solid var(--line);border-radius:7px;padding:2px 8px;font-size:12px;font-weight:500;margin:10px 6px 0 0}
+.meter{display:flex;gap:2px;height:10px;border-radius:3px;overflow:hidden;background:var(--line);margin:14px 0}
+.board{display:flex;gap:22px;overflow-x:auto;align-items:stretch;min-height:65vh;padding-bottom:10px}
+.col{flex:0 0 300px;border:1px solid var(--line);border-radius:10px}.col.min{flex-basis:64px}.col.min .cards,.col.min h2 span{display:none}
+.col h2{font-size:15px;margin:0;padding:16px;border-bottom:1px solid var(--line);display:flex;gap:10px;align-items:center}
+.col h2 button{margin-left:auto;border:0;background:none;padding:2px 6px}
+.count{border-radius:20px;padding:1px 10px;font-size:12px;background:color-mix(in srgb,var(--c) 14%,transparent);color:var(--c)}
+.cards{padding:14px;min-height:120px;height:calc(100% - 60px)}
+aside{position:fixed;top:0;bottom:0;right:0;width:min(520px,100%);background:var(--card);overflow:auto;padding:24px;padding-top:calc(24px + env(safe-area-inset-top,0px));z-index:3;box-shadow:-8px 0 30px #0003}
+#shade{position:fixed;inset:0;background:#0004;backdrop-filter:blur(3px);z-index:2}[hidden]{display:none!important}
+label{display:block;color:var(--mute);margin-top:10px;font-size:13px}label>*{display:block;width:100%;margin-top:4px;color:var(--text)}
+.hist{border-left:2px solid var(--line);padding-left:14px;margin-bottom:10px}
+.col{display:flex;flex-direction:column;max-height:calc(100vh - 220px);min-height:500px}.cards{overflow-y:auto;flex:1;height:auto}.card{padding:16px}.name{font-weight:500}
+.card.mini{padding:10px 12px;margin-bottom:8px}.mini .name{font-size:14px}.card.on{outline:2px solid var(--accent)}
+details{position:relative}summary{cursor:pointer;border:1px solid var(--line);border-radius:8px;padding:9px 13px;background:var(--card);font-weight:500}details div{position:absolute;z-index:1;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px;width:220px}details label{display:flex;gap:8px;margin:4px 0}details input{width:auto;margin:0}
+#bulk{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom,0px));background:var(--card);border:1px solid var(--line);border-radius:10px;box-shadow:0 6px 24px #0003;padding:12px;margin:0;width:max-content;max-width:95%}
+.col{min-height:400px}.col h2{padding:10px;gap:4px;cursor:default}.col h2 input{flex:1;min-width:0;border-color:transparent;font-weight:600;padding:5px}.col h2 button{margin:0}.grip{cursor:grab;color:var(--mute)}.add{width:100%}.newcol{flex:0 0 260px;align-self:flex-start}
+.col h2 b{flex:1;font-weight:600;padding:5px;overflow-wrap:anywhere}.card{position:relative;padding-right:36px}.dots{position:absolute;right:10px;top:14px;color:var(--mute);font-size:18px;line-height:1;cursor:grab}.card[draggable]{cursor:grab}
+:root[data-mode=dark]{color-scheme:dark;--bg:#0f131a;--card:#181e28;--line:#2c3442;--text:#e8ecf3;--mute:#98a4b8}
+header .sw{margin-left:auto;display:flex;gap:8px}
+</style></head><body>
+<header><b id="brand" style="color: var(--logo-ink)"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 160" height="40" fill="currentColor">
+    <style>
+        /* Restored arc/hop with firm, controlled lift &amp; tilt (no rubbery overshoot) */
+        @keyframes dragCard1 {
+
+            0%,
+            10% {
+                transform: translate(0px, 0px) scale(1) rotate(0deg);
+            }
+
+            20% {
+                transform: translate(0px, -4px) scale(1.06) rotate(-2.5deg);
+            }
+
+            38% {
+                transform: translate(32px, -5px) scale(1.06) rotate(2deg);
+            }
+
+            48%,
+            66% {
+                transform: translate(32px, 0px) scale(1) rotate(0deg);
+            }
+
+            76% {
+                transform: translate(32px, -3px) scale(1.04) rotate(1.5deg);
+            }
+
+            90% {
+                transform: translate(0px, -3px) scale(1.04) rotate(-2deg);
+            }
+
+            98%,
+            100% {
+                transform: translate(0px, 0px) scale(1) rotate(0deg);
+            }
+        }
+
+        /* Crisp, restrained settle when the card lands at 48% */
+        @keyframes columnAccept {
+
+            0%,
+            46%,
+            100% {
+                transform: translateY(0px);
+            }
+
+            50% {
+                transform: translateY(2px);
+            }
+
+            57% {
+                transform: translateY(0px);
+            }
+        }
+
+        /* Progress bar fills inside the last column from bottom to top AFTER landing */
+        @keyframes fillBottomUp {
+
+            0%,
+            54% {
+                transform: scaleY(0);
+            }
+
+            84%,
+            93% {
+                transform: scaleY(1);
+            }
+
+            100% {
+                transform: scaleY(0);
+            }
+        }
+
+        .drag-card {
+            transform-box: fill-box;
+            transform-origin: center;
+            animation: dragCard1 4.6s cubic-bezier(0.25, 0.9, 0.3, 1) infinite;
+        }
+
+        .accept-col {
+            animation: columnAccept 4.6s ease-out infinite;
+        }
+
+        .fill-last-col {
+            transform-box: fill-box;
+            transform-origin: center bottom;
+            animation: fillBottomUp 4.6s cubic-bezier(0.25, 0.85, 0.25, 1) infinite;
+        }
+    </style>
+
+    <defs>
+        <clipPath id="clip-b-right">
+            <rect x="436" y="56" width="24" height="76" rx="2" />
+        </clipPath>
+    </defs>
+
+
+    <path d="M24 28 h28 v44 L92 28 h34 L82 76 L130 132 h-36 L52 84 v48 H24 Z" />
+
+
+    <path d="M142 132 L176 28 h32 l34 104 h-30 l-6-22 h-28 l-6 22 Z M184 86 h16 l-8-30 Z" />
+
+
+    <path d="M254 28 h28 l44 62 V28 h28 v104 h-26 l-46-64 v64 h-28 Z" />
+
+
+    <g id="kanban-b">
+
+        <rect x="372" y="28" width="24" height="44" rx="2" />
+        <rect x="372" y="78" width="24" height="54" rx="2" />
+
+
+        <rect x="404" y="100" width="24" height="32" rx="2" />
+        <rect x="404" y="62" width="24" height="32" rx="2" />
+
+
+        <g class="accept-col" clip-path="url(#clip-b-right)">
+            <rect x="436" y="56" width="24" height="76" fill="#000000" />
+            <rect class="fill-last-col" x="436" y="56" width="24" height="76" fill="#10b981" />
+        </g>
+
+
+        <rect class="drag-card" x="404" y="28" width="24" height="28" rx="2" />
+    </g>
+
+
+    <path d="M478 132 L512 28 h32 l34 104 h-30 l-6-22 h-28 l-6 22 Z M520 86 h16 l-8-30 Z" />
+
+
+    <path d="M590 28 h28 l44 62 V28 h28 v104 h-26 l-46-64 v64 h-28 Z" />
+</svg></b><a id="home" href="#">Projects</a><span class="sw"><button id="lang"></button><button id="theme"></button></span></header>
+<main id="main">Loading your projects…</main>
+<div id="shade" hidden></div><aside id="side" hidden></aside>
+<script>
+const COLORS=['#3b6fd4','#b7860b','#9333ea','#2f9e6b','#d9731a','#dc2626','#0891b2'],PRI={High:'#dc2626',Medium:'#d97706',Low:'#3f9168'};
+let lang='en',mode='light';try{lang=localStorage.lang||lang;mode=localStorage.mode||mode}catch(e){}
+const L=(en,ru)=>lang=='ru'?ru:en,PN=v=>({High:L('High','Высокий'),Medium:L('Medium','Средний'),Low:L('Low','Низкий')})[v]||L('None','Нет');
+const cn=c=>c.role&&/^(in progress|done|в работе|готово)$/i.test(c.name)?(c.role=='prog'?L('In Progress','В работе'):L('Done','Готово')):c.name;
+function chrome(){const d=document.documentElement;d.lang=lang;d.dataset.mode=mode;$('#home').textContent=L('Projects','Проекты');$('#lang').textContent=L('Русский','English');$('#theme').textContent=mode=='dark'?'☀':'☾';$('#theme').setAttribute('aria-label',L('Switch theme','Сменить тему'))}
+const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),uid=()=>'i'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+let P={},db,base,q='',open=null,sure='',err='',drag=null,pri='',edit=false,adding='',chain=Promise.resolve();
+const newCols=()=>[L('To Do','Сделать'),L('In Progress','В работе'),L('Done','Готово')].map((name,i)=>({id:uid()+i,name,color:COLORS[i]}));
+function need(p){for(const[role,name,color]of[['prog','In Progress','#b7860b'],['done','Done','#2f9e6b']]){if(p.cols.some(c=>c.role==role))continue;const c=p.cols.find(c=>[name.toLowerCase(),role=='done'?'готово':'в работе'].includes(c.name.trim().toLowerCase()));c?c.role=role:p.cols.push({id:role,name,color,role})}return p}
+function upgrade(p){if(p.cols)return need(p);const names=[...new Set((p.contacts||[]).map(c=>c.status))];
+ const cols=names.length?names.map((name,i)=>({id:uid()+i,name,color:COLORS[i%7]})):newCols();
+ return need({name:p.name,cols,tasks:(p.contacts||[]).map(c=>({id:c.id,title:c.name,desc:[c.role,c.company,c.location,c.message,c.job].filter(Boolean).join('\n'),col:(cols.find(k=>k.name==c.status)||cols[0]).id,priority:'',due:'',tags:c.tags||[],check:[],notes:c.notes||[]}))})}
+function local(){try{P=JSON.parse(localStorage.outreach||'{}')}catch(e){}for(const i in P)P[i]=upgrade(P[i]);render()}
+function save(id){const d=P[id]&&JSON.parse(JSON.stringify(P[id]));
+ if(!db){try{localStorage.outreach=JSON.stringify(P)}catch(e){fail()}return}
+ chain=chain.then(()=>{const r=db.doc(base+'/'+id);return d?r.set(d):r.delete()}).catch(fail)}
+function fail(){err=L('Your last change wasn’t saved. Reload and try again.','Последнее изменение не сохранено. Обновите страницу и повторите.');render()}
+const nope=()=>$('#main').textContent=L('Couldn’t load your projects. Reload the page.','Не удалось загрузить проекты. Обновите страницу.');
+async function start(){if(!window.claude)return local();const t=setTimeout(nope,10000);
+ const [d,u]=await Promise.all([claude.use('db'),claude.use('user')]);
+ if(!d||!u){clearTimeout(t);return local()}
+ db=d;base='data/users/'+await u.id();
+ db.collection(base).onSnapshot(s=>{clearTimeout(t);P={};s.docs.forEach(x=>P[x.id]=upgrade(JSON.parse(JSON.stringify(x.data()))));render()},nope)}
+const pid=()=>location.hash.slice(1),proj=()=>P[pid()],cur=()=>proj()?.tasks.find(t=>t.id==open);
+function card(t){const done=t.check.filter(c=>c.d).length;
+ return `<div class="card" draggable="true" tabindex="0" data-t="${t.id}"><span class="dots" aria-hidden="true">⠿</span><div class="name">${esc(t.title)}</div>${t.priority?`<span class="tag" style="color:${PRI[t.priority]}">${PN(t.priority)}</span>`:''}${t.tags.map(x=>`<span class="tag">${esc(x)}</span>`).join('')}${t.due||t.check.length?`<div class="mute" style="margin-top:8px">${t.due?'📅 '+esc(t.due):''} ${t.check.length?`☑ ${done}/${t.check.length}`:''}</div>`:''}</div>`}
+function render(){const f=document.activeElement,keep=f&&f.id&&f.closest('#main')?[f.id,f.value,f.selectionStart,f.selectionEnd]:null,p=proj(),m=$('#main');
+ let h=err?`<p role="alert">${err}</p>`:'';
+ if(!p)h+=`<h1>${L('Projects','Проекты')}</h1><div class="bar"><input id="newp" placeholder="${L('New project name','Название проекта')}"><button class="primary" data-a="newp">${L('Create project','Создать проект')}</button></div><div class="grid">`+Object.entries(P).map(([i,p])=>`<div class="card" tabindex="0" data-p="${i}"><div class="name">${esc(p.name)}</div>${(()=>{const n=r=>p.tasks.filter(t=>t.col==p.cols.find(c=>c.role==r)?.id).length,d=n('done'),g=n('prog'),all=p.tasks.length;return `<div class="mute">${L(`Done: ${d} of ${all} · in progress: ${g}`,`Готово: ${d} из ${all} · в работе: ${g}`)}</div><div class="meter"><i style="background:#0072b2;flex:${d}"></i><i style="background:repeating-linear-gradient(135deg,#e69f00 0 4px,#ffd27a 4px 7px);flex:${g}"></i><i style="flex:${all?all-d-g:1}"></i></div>`})()}</div>`).join('')+'</div>';
+ else h+=`<div class="bar">${edit?`<input id="title" aria-label="${L('Project name','Название проекта')}" value="${esc(p.name)}" style="font-size:20px;font-weight:600">`:`<h1 style="margin:0">${esc(p.name)}</h1>`}<input id="q" placeholder="${L('Search tasks…','Поиск задач…')}" value="${esc(q)}"><select id="pri" aria-label="Filter by priority">${['',...Object.keys(PRI),'None'].map(v=>`<option value="${v}" ${v==pri?'selected':''}>${v?v=='None'?L('No priority','Без приоритета'):L('Priority: ','Приоритет: ')+PN(v):L('All priorities','Все приоритеты')}</option>`).join('')}</select><button data-a="edit" class="${edit?'primary':''}">${edit?L('Done editing','Готово'):L('✎ Edit','✎ Изменить')}</button>${edit?`<button data-a="delp">${sure=='delp'?L('Click again to delete','Нажмите ещё раз'):L('Delete project','Удалить проект')}</button>`:''}</div><div class="board">`+p.cols.map(c=>{const l=p.tasks.filter(t=>t.col==c.id&&(!pri||(t.priority||'None')==pri)&&(t.title+' '+t.tags.join(' ')).toLowerCase().includes(q.toLowerCase()));
+  return `<section class="col" data-k="${c.id}" style="--c:${c.color}"><h2>${edit?`<span class="grip" draggable="true" data-g="${c.id}" title="${L('Drag to move column','Перетащите колонку')}">⠿</span><input id="n${c.id}" aria-label="Column name" value="${esc(cn(c))}">`:`<b>${esc(cn(c))}</b>`}<em class="count">${l.length}</em><button data-a="add" aria-label="Add task">＋</button>${edit?`<button data-a="left" aria-label="Move left">‹</button><button data-a="right" aria-label="Move right">›</button>${c.role?`<span class="mute" title="${L('Required for the progress bar','Нужна для индикатора прогресса')}">🔒</span>`:`<button data-a="delk" aria-label="Delete column">${sure==c.id?L('Delete all?','Удалить всё?'):'✕'}</button>`}`:''}</h2><div class="cards">${adding==c.id?`<input class="add" id="a${c.id}" placeholder="${L('Task name, press Enter','Название задачи и Enter')}" style="margin-bottom:12px">`:''}${l.map(card).join('')}</div></section>`}).join('')+(edit?`<button class="newcol" data-a="newk">${L('+ Add column','+ Колонка')}</button>`:'')+'</div>';
+ const x=$('.board')?.scrollLeft;m.innerHTML=h;if(x)$('.board')&&($('.board').scrollLeft=x);
+ if(keep){const e=document.getElementById(keep[0]);if(e){e.value=keep[1];e.focus();if(keep[2]!=null)e.setSelectionRange(keep[2],keep[3])}}}
+function side(){const t=cur();$('#side').hidden=$('#shade').hidden=!t;if(!t)return;const p=proj();
+ const sel=(k,l,o)=>`<label>${l}<select data-f="${k}">${o.map(([v,n])=>`<option value="${v}" ${v==t[k]?'selected':''}>${esc(n)}</option>`).join('')}</select></label>`;
+ $('#side').innerHTML=`<div class="bar" style="justify-content:space-between"><h1 style="margin:0">${L('Task','Задача')}</h1><button data-a="close" aria-label="Close">✕</button></div><label>${L('Title','Название')}<input data-f="title" value="${esc(t.title)}"></label>${sel('col',L('Column','Колонка'),p.cols.map(c=>[c.id,cn(c)]))}${sel('priority',L('Priority','Приоритет'),['',...Object.keys(PRI)].map(v=>[v,PN(v)]))}<label>${L('Due date','Срок')}<input type="date" data-f="due" value="${esc(t.due)}"></label><label>${L('Tags, separated by commas','Метки через запятую')}<input data-f="tags" value="${esc(t.tags.join(', '))}"></label><label>${L('Description','Описание')}<textarea data-f="desc" rows="4">${esc(t.desc)}</textarea></label>
+ <h3>${L('Checklist','Чек-лист')}</h3>${t.check.map((c,i)=>`<div style="display:flex;gap:8px;margin:6px 0;align-items: center;"><input type="checkbox" data-i="${i}" ${c.d?'checked':''}><span style="flex:1">${esc(c.x)}</span><button data-a="delc" data-n="${i}" aria-label="Remove item">✕</button></div>`).join('')}<input id="item" placeholder="${L('Add item, press Enter','Новый пункт и Enter')}" style="width:100%">
+ <h3>${L('Notes','Заметки')}</h3>${t.notes.map(n=>`<div class="hist">${esc(n.x)}<div class="mute">${esc(n.t)}</div></div>`).join('')}<input id="note" placeholder="${L('Add note, press Enter','Новая заметка и Enter')}" style="width:100%"><p><button data-a="delt">${L('Delete task','Удалить задачу')}</button></p>`}
+function moveCol(from,to){const c=proj().cols;if(to<0||to>=c.length||from==to)return;c.splice(to,0,...c.splice(from,1));save(pid());render()}
+addEventListener('click',e=>{const a=e.target.closest('[data-a]'),t=e.target.closest('[data-t]'),pc=e.target.closest('[data-p]');
+ if(e.target.id=='shade'){open=null;return side()}if(pc){location.hash=pc.dataset.p;return}if(t){open=t.dataset.t;return side()}if(!a)return;
+ const k=a.dataset.a,id=pid(),p=proj(),col=a.closest('[data-k]')?.dataset.k,i=p?.cols.findIndex(c=>c.id==col);
+ if(k=='newp'){const n=$('#newp').value.trim();if(!n)return;const x=uid();P[x]=need({name:n,cols:newCols(),tasks:[]});save(x);location.hash=x}
+ if(k=='delp'){if(sure!=k){sure=k;return render()}delete P[id];save(id);location.hash=''}
+ if(k=='newk'){const c={id:uid(),name:L('New column','Новая колонка'),color:COLORS[p.cols.length%7]};p.cols.push(c);save(id);render();$('#n'+c.id).select()}
+ if(k=='edit'){edit=!edit;sure='';render()}
+ if(k=='add'){adding=col;render();$('#a'+col).focus()}
+ if(k=='left')moveCol(i,i-1);if(k=='right')moveCol(i,i+1);
+ if(k=='delk'){if(sure!=col){sure=col;return render()}p.cols.splice(i,1);p.tasks=p.tasks.filter(t=>t.col!=col);sure='';save(id);render()}
+ if(k=='close'){open=null;side()}
+ if(k=='delc'){cur().check.splice(+a.dataset.n,1);save(id);side();render()}
+ if(k=='delt'){if(sure!=k){sure=k;a.textContent=L('Click again to delete','Нажмите ещё раз');return}p.tasks=p.tasks.filter(t=>t.id!=open);open=null;sure='';save(id);side();render()}});
+$('#lang').onclick=()=>{lang=L('ru','en');try{localStorage.lang=lang}catch(e){}chrome();render();side()};
+$('#theme').onclick=()=>{mode=mode=='dark'?'light':'dark';try{localStorage.mode=mode}catch(e){}chrome()};
+addEventListener('input',e=>{if(e.target.id=='q'){q=e.target.value;render()}});
+addEventListener('change',e=>{const el=e.target,id=pid(),p=proj();if(!p)return;const v=el.value.trim();
+ if(el.id=='pri'){pri=el.value;return render()}
+ if(el.id=='title'&&v){p.name=v;save(id)}
+ if(el.closest('h2')&&v){p.cols.find(c=>'n'+c.id==el.id).name=v;save(id)}
+ const t=cur();if(!t)return;const k=el.dataset.f;
+ if(el.dataset.i)t.check[el.dataset.i].d=el.checked;else if(k&&(k!='title'||v))t[k]=k=='tags'?v.split(',').map(s=>s.trim()).filter(Boolean):el.value;else return;
+ save(id);render()});
+addEventListener('keydown',e=>{const el=e.target,v=el.value?.trim(),p=proj();
+ if(e.key=='Escape'){open=null;side();if(adding){adding='';el.value='';render()}}if(e.key!='Enter'||e.isComposing)return;
+ if(el.matches('.card'))return el.click();if(el.id=='newp')return $('[data-a=newp]').click();if(!v)return;
+ if(el.matches('.add')){const col=el.closest('[data-k]').dataset.k;p.tasks.push({id:uid(),title:v,desc:'',col,priority:'',due:'',tags:[],check:[],notes:[]});el.value='';save(pid());render()}
+ if(el.id=='item'||el.id=='note'){const t=cur();el.id=='item'?t.check.push({x:v,d:false}):t.notes.push({x:v,t:new Date().toLocaleString('sv').slice(0,16)});save(pid());side();render();$('#'+el.id).focus()}});
+addEventListener('dragstart',e=>{const d=e.target.dataset;drag=d?.g?{col:d.g}:d?.t?{task:d.t}:null;if(drag)e.dataTransfer.setData('text','x')});
+addEventListener('dragover',e=>{if(drag&&e.target.closest('.col'))e.preventDefault()});
+addEventListener('drop',e=>{const c=e.target.closest('.col'),p=proj();if(!c||!drag||!p)return;e.preventDefault();const k=c.dataset.k;
+ if(drag.col)moveCol(p.cols.findIndex(x=>x.id==drag.col),p.cols.findIndex(x=>x.id==k));
+ else{const t=p.tasks.find(x=>x.id==drag.task),over=e.target.closest('[data-t]')?.dataset.t;if(t&&over!=t.id){p.tasks.splice(p.tasks.indexOf(t),1);t.col=k;const j=p.tasks.findIndex(x=>x.id==over);p.tasks.splice(j<0?p.tasks.length:j,0,t);save(pid());render()}}
+ drag=null});
+addEventListener('hashchange',()=>{open=null;sure=q=adding=pri='';edit=false;side();render()});
+chrome();$('#main').textContent=L('Loading your projects…','Загрузка проектов…');
+start();
+</script></body></html>
